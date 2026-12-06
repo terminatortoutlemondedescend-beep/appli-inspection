@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inspection ouvrages d'art</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#1b2730">
+<style>
+:root{--bg:#e4e6e3;--card:#f7f7f5;--tx:#1b2730;--mut:#55636e;--ac:#f2b705;--acx:#1b2730;--ln:#1b2730;--bd:#c3c8c9;--ok:#1e7a46;--dg:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#16191c;--card:#20262b;--tx:#eceff1;--mut:#9aa7b0;--acx:#16191c;--ln:#eceff1;--bd:#34404a;--ok:#4cc27f;--dg:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:640px;padding:12px;font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+h1{font-size:1.2rem;margin:6px 0 12px}h2{font-size:1.02rem;margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:.85rem;color:var(--mut);margin:10px 0 3px}
+input,select,textarea,button{font:inherit;width:100%;padding:12px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+textarea{min-height:100px}
+button{background:var(--ac);color:var(--acx);border:0;font-weight:700;margin-top:10px;min-height:48px}
+button.sec{background:transparent;color:var(--tx);border:1.5px solid var(--ln)}
+button.del{background:transparent;color:var(--dg);border:1.5px solid var(--dg)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.chk{display:flex;align-items:center;gap:12px;margin-top:12px}.chk input{width:26px;height:26px;padding:0}.chk label{margin:0;font-size:1rem;color:var(--tx)}
+img.pv{width:100%;max-height:260px;object-fit:cover;border-radius:8px}
+.it{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--bd)}
+.it img,.it .ph{width:76px;height:76px;flex:none;border-radius:8px;object-fit:cover}
+.it .ph{border:1.5px dashed var(--bd);display:grid;place-items:center;color:var(--mut);font-size:.72rem}
+.it small{color:var(--mut);display:block}
+.tag{display:inline-block;font-size:.78rem;padding:2px 8px;border-radius:99px;border:1px solid var(--ok);color:var(--ok);margin-top:4px}
+#msg{font-size:.88rem;color:var(--mut);margin-top:8px}
+</style></head><body>
+<h1>Inspection d'ouvrage d'art</h1>
+<div class="card"><h2>Ouvrage</h2>
+<label for="type">Type d'ouvrage</label><select id="type"></select>
+<label for="oid">Identifiant</label><input id="oid" placeholder="ex. P0609" autocomplete="off">
+<div class="row"><div><label for="nom">Nom de l'ouvrage</label><input id="nom"></div><div><label for="insp">Inspecteur</label><input id="insp"></div></div></div>
+<div class="card"><button id="snap">Prendre une photo</button><button class="sec" id="nophoto">Ajouter un désordre sans photo</button>
+<input type="file" id="file" accept="image/*" capture="environment" hidden></div>
+<div class="card" id="form" hidden><h2>Nouveau constat</h2><img class="pv" id="pv" alt="Photo du désordre" hidden>
+<div class="chk"><input type="checkbox" id="inrep"><label for="inrep">Photo à mettre dans le rapport</label></div>
+<label for="txt">Désordre constaté (dictée : micro du clavier)</label><textarea id="txt"></textarea>
+<label for="part">Partie de l'ouvrage concernée (dictée possible)</label><input id="part" placeholder="ex. pile P1, face amont" autocomplete="off">
+<label for="rub">Rubrique du rapport (proposée automatiquement)</label><select id="rub"></select>
+<div class="row"><button id="save">Enregistrer le constat</button><button class="sec" id="cancel">Annuler</button></div></div>
+<div class="card"><h2>Constats enregistrés (<span id="cnt">0</span>)</h2><div id="list"></div>
+<button class="sec" id="exp">Exporter la mission</button><div id="msg"></div></div>
+<script>
+const TYPES=["Pont en maçonnerie","Pont en maçonnerie avec élargissement","Pont à poutres précontraintes par post-tension (VIPP)","Pont à poutres précontraintes par adhérence (PRAD)","Pont à poutre caisson en béton précontraint","Pont dalle nervurée / à nervures en béton précontraint","Pont cadre / portique en béton","Pont mixte acier-béton bi-poutre","Tablier à poutrelles enrobées","Tablier à poutres sous chaussée en béton armé","Autre"];
+const RUBS=[["Zone d'influence",["Rive droite","Rive gauche"]],["Équipement",["Talus","Dispositifs de retenue","Joints de chaussée","Joints de trottoirs","Trottoir et bordures","Chaussée","Corniches","Dispositif d'évacuation des eaux","Réseaux"]],["Structure",["Tablier","Poutres","Voûte","Élégissements","Élévations ou mur de tête","Encorbellements","Culée","Piles","Appareils d'appui","Mur en aile ou en retour","Étanchéité"]]];
+//SUGGEST
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const RULES=[["Dispositifs de retenue",/garde.?corps|glissiere|barriere|retenue|parapet/],["Joints de chaussée",/joint.*chauss/],["Joints de trottoirs",/joint.*trottoir/],["Trottoir et bordures",/trottoir|bordure/],["Corniches",/corniche/],["Dispositif d'évacuation des eaux",/evacuation|gargouille|avaloir|descente d.eau|caniveau|cheneau/],["Réseaux",/reseau|conduite|fourreau/],["Chaussée",/chauss|enrobe|roulement/],["Talus",/talus/],["Appareils d'appui",/appareil/],["Piles",/\bpiles?\b|\bp\d+\b/],["Culée",/culee|\bc\d+\b/],["Mur en aile ou en retour",/mur en (aile|retour)|\baile|\bretour/],["Élégissements",/elegissement/],["Encorbellements",/encorbellement|console|culasse/],["Voûte",/voute|\barc\b|clef|naissance/],["Poutres",/poutre|membrure|entretoise/],["Tablier",/tablier|dalle|hourdis|intrados/],["Élévations ou mur de tête",/tympan|mur de tete|bandeau|elevation/],["Étanchéité",/etancheite|infiltration|calcite|efflorescence/]];
+function suggest(s){const t=norm(s);const side=/rive droite|\brd\b/.test(t)?"Rive droite":/rive gauche|\brg\b/.test(t)?"Rive gauche":"";if(side&&/talus|acces|abord|remblai|influence/.test(t))return side;for(const[n,r]of RULES)if(r.test(t))return n;return"";}
+//ENDSUGGEST
+const $=id=>document.getElementById(id);
+const h=(t,p={},...c)=>{const e=document.createElement(t);Object.assign(e,p);c.forEach(x=>e.append(x));return e};
+const DB=new Promise((res,rej)=>{const r=indexedDB.open("inspection",1);r.onupgradeneeded=()=>{r.result.createObjectStore("kv");r.result.createObjectStore("entries",{keyPath:"id"})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const tx=async(s,m,f)=>{const d=await DB;return new Promise((res,rej)=>{const t=d.transaction(s,m);const q=f(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
+const getM=()=>({type:$("type").value,id:$("oid").value.trim(),nom:$("nom").value.trim(),insp:$("insp").value.trim()});
+let cur=null,urls=[],manual=false;
+const url=b=>{const u=URL.createObjectURL(b);urls.push(u);return u};
+const entries=async()=>((await tx("entries","readonly",s=>s.getAll()))||[]).sort((a,b)=>a.ts-b.ts);
+async function refresh(){const es=await entries();urls.forEach(URL.revokeObjectURL);urls=[];$("cnt").textContent=es.length;const L=$("list");L.replaceChildren();
+ es.forEach(e=>L.append(h("div",{className:"it"},e.photo?h("img",{src:url(e.photo),alt:""}):h("div",{className:"ph",textContent:"sans photo"}),
+  h("div",{style:"flex:1;min-width:0"},h("div",{textContent:e.txt||"(sans texte)"}),h("small",{textContent:(e.part||"partie non précisée")+" — "+(e.rub||"rubrique à choisir")}),e.inrep?h("span",{className:"tag",textContent:"photo dans le rapport"}):"",
+   h("div",{className:"row"},h("button",{className:"sec",textContent:"Modifier",onclick:()=>openForm(e)}),h("button",{className:"del",textContent:"Supprimer",onclick:async()=>{if(confirm("Supprimer ce constat ?")){await tx("entries","readwrite",s=>s.delete(e.id));refresh()}}}))))))}
+function openForm(e){cur={...e};manual=!!e.rub;$("txt").value=e.txt||"";$("part").value=e.part||"";$("rub").value=e.rub||"";$("inrep").checked=!!e.inrep;
+ $("pv").hidden=!e.photo;if(e.photo)$("pv").src=url(e.photo);$("form").hidden=false;$("form").scrollIntoView({behavior:"smooth"});$("txt").focus()}
+const blank=photo=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),photo:photo||null,inrep:false,txt:"",part:"",rub:""});
+async function shrink(f){const b=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(b.width,b.height));const c=document.createElement("canvas");c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,"image/jpeg",.82))}
+const auto=()=>{if(!manual)$("rub").value=suggest($("part").value+" "+$("txt").value)};
+$("snap").onclick=()=>$("file").click();
+$("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f)openForm(blank(await shrink(f)))};
+$("nophoto").onclick=()=>openForm(blank());
+$("txt").oninput=auto;$("part").oninput=auto;$("rub").onchange=()=>{manual=true};
+$("cancel").onclick=()=>{$("form").hidden=true;cur=null};
+$("save").onclick=async()=>{const t=$("txt").value.trim();if(!cur.photo&&!t){alert("Ajoute une photo ou décris le désordre.");return}
+ Object.assign(cur,{txt:t,part:$("part").value.trim(),rub:$("rub").value,inrep:$("inrep").checked&&!!cur.photo});
+ await tx("entries","readwrite",s=>s.put(cur));$("form").hidden=true;cur=null;refresh()};
+const toData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+$("exp").onclick=async()=>{const m=getM(),es=await entries();if(!es.length){$("msg").textContent="Aucun constat à exporter.";return}
+ $("msg").textContent="Préparation de l'export…";const out={version:1,mission:{...m,exportedAt:new Date().toISOString()},entries:[]};
+ for(const e of es)out.entries.push({ts:e.ts,photoDansRapport:!!e.inrep,desordre:e.txt,partie:e.part,rubrique:e.rub,photo:e.photo?await toData(e.photo):null});
+ const nm=`mission_${(m.id||"sans-id").replace(/\W+/g,"_")}_${(m.insp||"inspecteur").replace(/\W+/g,"_")}.json`;
+ const file=new File([JSON.stringify(out)],nm,{type:"application/json"});$("msg").textContent="";
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nm});return}catch(err){if(err.name==="AbortError")return}}
+ const a=h("a",{href:URL.createObjectURL(file),download:nm});document.body.append(a);a.click();a.remove()};
+(async()=>{TYPES.forEach(t=>$("type").append(h("option",{textContent:t,value:t})));
+ $("rub").append(h("option",{value:"",textContent:"— à choisir —"}));RUBS.forEach(([g,l])=>{const og=h("optgroup",{label:g});l.forEach(n=>og.append(h("option",{value:n,textContent:n})));$("rub").append(og)});
+ try{const m=(await tx("kv","readonly",s=>s.get("mission")))||{};$("type").value=m.type||TYPES[0];$("oid").value=m.id||"";$("nom").value=m.nom||"";$("insp").value=m.insp||"";
+  ["type","oid","nom","insp"].forEach(i=>$(i).addEventListener("input",()=>tx("kv","readwrite",s=>s.put(getM(),"mission"))));
+  await refresh();navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){$("msg").textContent="Stockage local indisponible : les constats ne seront pas conservés."}
+ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})})();
+</script></body></html>
