@@ -1,92 +1,757 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8">
+<html lang="fr">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Inspection ouvrages d'art</title>
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#1b2730">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#1b2730">
+<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
-:root{--bg:#e4e6e3;--card:#f7f7f5;--tx:#1b2730;--mut:#55636e;--ac:#f2b705;--acx:#1b2730;--ln:#1b2730;--bd:#c3c8c9;--ok:#1e7a46;--dg:#b3261e}
-@media(prefers-color-scheme:dark){:root{--bg:#16191c;--card:#20262b;--tx:#eceff1;--mut:#9aa7b0;--acx:#16191c;--ln:#eceff1;--bd:#34404a;--ok:#4cc27f;--dg:#ff8a80}}
+:root{--bg:#e4e6e3;--card:#f7f7f5;--tx:#1b2730;--mut:#55636e;--ac:#f2b705;--acx:#1b2730;--ln:#1b2730;--bd:#c3c8c9;--ok:#1e7a46;--dg:#b3261e;--chip:#e9ecef}
+@media(prefers-color-scheme:dark){:root{--bg:#16191c;--card:#20262b;--tx:#eceff1;--mut:#9aa7b0;--acx:#16191c;--ln:#eceff1;--bd:#34404a;--ok:#4cc27f;--dg:#ff8a80;--chip:#2b333a}}
 *{box-sizing:border-box}
-body{margin:0 auto;max-width:640px;padding:12px;font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
-h1{font-size:1.2rem;margin:6px 0 12px}h2{font-size:1.02rem;margin:0 0 6px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:12px}
-label{display:block;font-size:.85rem;color:var(--mut);margin:10px 0 3px}
-input,select,textarea,button{font:inherit;width:100%;padding:12px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
-textarea{min-height:100px}
-button{background:var(--ac);color:var(--acx);border:0;font-weight:700;margin-top:10px;min-height:48px}
+body{margin:0 auto;max-width:680px;padding:12px;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+h1{font-size:1.25rem;margin:4px 0 0}
+h2{font-size:1.05rem;margin:0 0 8px}
+h3{font-size:.95rem;margin:12px 0 4px;color:var(--mut)}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.badge{background:var(--card);border:1px solid var(--bd);padding:4px 10px;border-radius:99px;font-size:.82rem;display:inline-flex;align-items:center;gap:6px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:15px;margin-bottom:12px}
+label{display:block;font-size:.85rem;color:var(--mut);margin:10px 0 3px;font-weight:500}
+input,select,textarea,button{font:inherit;width:100%;padding:11px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+textarea{min-height:92px}
+button{background:var(--ac);color:var(--acx);border:0;font-weight:700;margin-top:10px;min-height:46px;cursor:pointer;transition:opacity .15s}
+button:active{opacity:.85}
 button.sec{background:transparent;color:var(--tx);border:1.5px solid var(--ln)}
 button.del{background:transparent;color:var(--dg);border:1.5px solid var(--dg)}
+button.ok{background:var(--ok);color:#fff}
+button.sm{padding:7px 10px;min-height:36px;font-size:.88rem;margin-top:6px}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-.row{display:flex;gap:8px}.row>*{flex:1}
-.chk{display:flex;align-items:center;gap:12px;margin-top:12px}.chk input{width:26px;height:26px;padding:0}.chk label{margin:0;font-size:1rem;color:var(--tx)}
-img.pv{width:100%;max-height:260px;object-fit:cover;border-radius:8px}
-.it{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--bd)}
+.row{display:flex;gap:8px;align-items:stretch}.row>*{flex:1}
+.chk{display:flex;align-items:center;gap:12px;margin-top:12px}
+.chk input{width:24px;height:24px;padding:0;flex:none}
+.chk label{margin:0;font-size:.98rem;color:var(--tx)}
+img.pv{width:100%;max-height:260px;object-fit:cover;border-radius:8px;margin-bottom:8px}
+.it{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--bd)}
 .it img,.it .ph{width:76px;height:76px;flex:none;border-radius:8px;object-fit:cover}
-.it .ph{border:1.5px dashed var(--bd);display:grid;place-items:center;color:var(--mut);font-size:.72rem}
-.it small{color:var(--mut);display:block}
-.tag{display:inline-block;font-size:.78rem;padding:2px 8px;border-radius:99px;border:1px solid var(--ok);color:var(--ok);margin-top:4px}
-#msg{font-size:.88rem;color:var(--mut);margin-top:8px}
-</style></head><body>
-<h1>Inspection d'ouvrage d'art</h1>
-<div class="card"><h2>Ouvrage</h2>
-<label for="type">Type d'ouvrage</label><select id="type"></select>
-<label for="oid">Identifiant</label><input id="oid" placeholder="ex. P0609" autocomplete="off">
-<div class="row"><div><label for="nom">Nom de l'ouvrage</label><input id="nom"></div><div><label for="insp">Inspecteur</label><input id="insp"></div></div></div>
-<div class="card"><button id="snap">Prendre une photo</button><button class="sec" id="nophoto">Ajouter un désordre sans photo</button>
-<input type="file" id="file" accept="image/*" capture="environment" hidden></div>
-<div class="card" id="form" hidden><h2>Nouveau constat</h2><img class="pv" id="pv" alt="Photo du désordre" hidden>
-<div class="chk"><input type="checkbox" id="inrep"><label for="inrep">Photo à mettre dans le rapport</label></div>
-<label for="txt">Désordre constaté (dictée : micro du clavier)</label><textarea id="txt"></textarea>
-<label for="part">Partie de l'ouvrage concernée (dictée possible)</label><input id="part" placeholder="ex. pile P1, face amont" autocomplete="off">
-<label for="rub">Rubrique du rapport (proposée automatiquement)</label><select id="rub"></select>
-<div class="row"><button id="save">Enregistrer le constat</button><button class="sec" id="cancel">Annuler</button></div></div>
-<div class="card"><h2>Constats enregistrés (<span id="cnt">0</span>)</h2><div id="list"></div>
-<button class="sec" id="exp">Exporter la mission</button><div id="msg"></div></div>
+.it .ph{border:1.5px dashed var(--bd);display:grid;place-items:center;color:var(--mut);font-size:.72rem;text-align:center}
+.it small{color:var(--mut);display:block;margin-top:2px}
+.tag{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:99px;border:1px solid var(--ok);color:var(--ok);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:var(--chip);border:1px solid var(--bd);color:var(--tx);border-radius:99px;padding:4px 10px;font-size:.8rem;width:auto;min-height:auto;margin:0;font-weight:500}
+.folder-card{border:1px solid var(--bd);border-radius:10px;padding:12px;margin-top:10px;background:var(--bg)}
+.folder-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.folder-title{font-weight:700;font-size:1.02rem}
+.folder-meta{font-size:.84rem;color:var(--mut);margin-top:2px}
+.alert{padding:10px 12px;border-radius:8px;font-size:.88rem;margin-top:10px;background:var(--chip);border-left:4px solid var(--ac)}
+.alert.err{border-left-color:var(--dg);color:var(--dg)}
+.alert.suc{border-left-color:var(--ok);color:var(--ok)}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>Inspection d'ouvrages d'art</h1>
+  </div>
+  <div id="user-bar" hidden style="display:flex;align-items:center;gap:8px">
+    <span class="badge">👤 <strong id="cur-user"></strong></span>
+    <button class="sec sm" id="btn-logout" style="width:auto;margin:0">Déconnexion</button>
+  </div>
+</div>
+
+<!-- VUE 1 : CONNEXION -->
+<div id="view-login" class="card">
+  <h2>Connexion inspecteur</h2>
+  <p style="font-size:.88rem;color:var(--mut);margin:0 0 10px">Accès réservé aux comptes inspecteurs autorisés.</p>
+  <label for="login-name">Nom d'inspecteur</label>
+  <input id="login-name" placeholder="ex. MONIER" autocomplete="username">
+  <label for="login-pass">Mot de passe</label>
+  <input id="login-pass" type="password" placeholder="••••••••" autocomplete="current-password">
+  <button id="btn-login">Se connecter</button>
+  <div id="login-msg" class="alert err" hidden></div>
+</div>
+
+<!-- VUE 2 : ACCUEIL / PARAMÈTRES MISSION -->
+<div id="view-home" hidden>
+  <div class="card">
+    <div class="row" style="align-items:center">
+      <h2 style="margin:0">Nouvelle / Mission en cours</h2>
+      <button class="sec sm" id="btn-goto-folders" style="margin:0">📁 Dossiers (<span id="folders-count">0</span>)</button>
+    </div>
+
+    <label for="generic-type">Type d'ouvrage générique</label>
+    <select id="generic-type">
+      <option value="Pont">Pont</option>
+      <option value="Mur">Mur (en attente du moule)</option>
+    </select>
+
+    <div id="pont-subtype-wrap">
+      <label for="type">Sous-type de pont</label>
+      <select id="type"></select>
+    </div>
+
+    <div id="mur-notice" class="alert" hidden>
+      Mode <strong>Mur</strong> sélectionné. Vous pouvez saisir vos constats et photos dès maintenant ; le moule Word spécifique aux murs sera intégré dès réception.
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="oid">Identifiant de l'ouvrage *</label>
+        <input id="oid" placeholder="ex. P0609" autocomplete="off">
+      </div>
+      <div>
+        <label for="temp">Température (°C)</label>
+        <input id="temp" placeholder="ex. 14 °C" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="nom">Nom de l'ouvrage</label>
+        <input id="nom" placeholder="ex. Viaduc d'Ardes">
+      </div>
+      <div>
+        <label for="date-insp">Date d'inspection</label>
+        <input id="date-insp" type="date">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="meteo">Météo</label>
+        <select id="meteo">
+          <option value="Ensoleillé">Ensoleillé</option>
+          <option value="Nuageux / Couvert">Nuageux / Couvert</option>
+          <option value="Pluie / Humide">Pluie / Humide</option>
+          <option value="Brouillard">Brouillard</option>
+          <option value="Vent fort">Vent fort</option>
+        </select>
+      </div>
+      <div>
+        <label for="moyens">Moyens mis en œuvre</label>
+        <input id="moyens" placeholder="ex. Piéton, nacelle...">
+      </div>
+    </div>
+
+    <button id="btn-start-inspect">Continuer vers la prise de photos →</button>
+  </div>
+</div>
+
+<!-- VUE 3 : TERRAIN (PHOTOS & CONSTATS) -->
+<div id="view-inspect" hidden>
+  <div class="card" style="padding:10px 14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div>
+        <strong id="banner-oid">Sans identifiant</strong> <span id="banner-type" style="color:var(--mut);font-size:.88rem"></span>
+        <div style="font-size:.82rem;color:var(--mut)" id="banner-meta"></div>
+      </div>
+      <button class="sec sm" id="btn-back-home" style="width:auto;margin:0">← Infos ouvrage</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <button id="snap">📷 Prendre une photo</button>
+    <button class="sec" id="nophoto">+ Ajouter un désordre sans photo</button>
+    <input type="file" id="file" accept="image/*" capture="environment" hidden>
+  </div>
+
+  <div class="card" id="form" hidden>
+    <h2>Constat</h2>
+    <img class="pv" id="pv" alt="Photo du désordre" hidden>
+    <div class="chk">
+      <input type="checkbox" id="inrep">
+      <label for="inrep">Photo à mettre dans le rapport</label>
+    </div>
+    <label for="txt">Désordre constaté (dictée : micro du clavier)</label>
+    <textarea id="txt" placeholder="Décrivez le désordre observé..."></textarea>
+
+    <label for="part">Partie de l'ouvrage concernée</label>
+    <input id="part" placeholder="ex. Pile P1, face amont" autocomplete="off">
+    <div class="chips" id="vocab-chips"></div>
+
+    <label for="rub">Rubrique du rapport (proposée automatiquement)</label>
+    <select id="rub"></select>
+
+    <div class="row">
+      <button id="save">Enregistrer le constat</button>
+      <button class="sec" id="cancel">Annuler</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Constats enregistrés (<span id="cnt">0</span>)</h2>
+    <div id="list"></div>
+    <button class="ok" id="exp">💾 Exporter la mission dans le dossier</button>
+    <div id="msg" class="alert suc" hidden></div>
+  </div>
+</div>
+
+<!-- VUE 4 : DOSSIERS ENREGISTRÉS -->
+<div id="view-folders" hidden>
+  <div class="card">
+    <div class="row" style="align-items:center">
+      <h2 style="margin:0">Dossiers enregistrés</h2>
+      <button class="sec sm" id="btn-folders-home" style="margin:0">← Accueil</button>
+    </div>
+    <p style="font-size:.86rem;color:var(--mut);margin:8px 0">
+      Chaque mission exportée est classée dans un dossier portant l'identifiant de l'ouvrage. Sélectionnez un ou plusieurs dossiers pour les télécharger au format Word (.docx) ou rouvrir un dossier pour le modifier.
+    </p>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="sec sm" id="btn-select-all" style="margin:0">Tout sélectionner</button>
+      <button class="ok sm" id="btn-download-word" style="margin:0">📄 Télécharger en Word (.docx)</button>
+    </div>
+    <div id="folders-msg" class="alert" hidden></div>
+    <div id="folders-list" style="margin-top:10px"></div>
+  </div>
+</div>
+
 <script>
-const TYPES=["Pont en maçonnerie","Pont en maçonnerie avec élargissement","Pont à poutres précontraintes par post-tension (VIPP)","Pont à poutres précontraintes par adhérence (PRAD)","Pont à poutre caisson en béton précontraint","Pont dalle nervurée / à nervures en béton précontraint","Pont cadre / portique en béton","Pont mixte acier-béton bi-poutre","Tablier à poutrelles enrobées","Tablier à poutres sous chaussée en béton armé","Autre"];
-const RUBS=[["Zone d'influence",["Rive droite","Rive gauche"]],["Équipement",["Talus","Dispositifs de retenue","Joints de chaussée","Joints de trottoirs","Trottoir et bordures","Chaussée","Corniches","Dispositif d'évacuation des eaux","Réseaux"]],["Structure",["Tablier","Poutres","Voûte","Élégissements","Élévations ou mur de tête","Encorbellements","Culée","Piles","Appareils d'appui","Mur en aile ou en retour","Étanchéité"]]];
-//SUGGEST
-const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-const RULES=[["Dispositifs de retenue",/garde.?corps|glissiere|barriere|retenue|parapet/],["Joints de chaussée",/joint.*chauss/],["Joints de trottoirs",/joint.*trottoir/],["Trottoir et bordures",/trottoir|bordure/],["Corniches",/corniche/],["Dispositif d'évacuation des eaux",/evacuation|gargouille|avaloir|descente d.eau|caniveau|cheneau/],["Réseaux",/reseau|conduite|fourreau/],["Chaussée",/chauss|enrobe|roulement/],["Talus",/talus/],["Appareils d'appui",/appareil/],["Piles",/\bpiles?\b|\bp\d+\b/],["Culée",/culee|\bc\d+\b/],["Mur en aile ou en retour",/mur en (aile|retour)|\baile|\bretour/],["Élégissements",/elegissement/],["Encorbellements",/encorbellement|console|culasse/],["Voûte",/voute|\barc\b|clef|naissance/],["Poutres",/poutre|membrure|entretoise/],["Tablier",/tablier|dalle|hourdis|intrados/],["Élévations ou mur de tête",/tympan|mur de tete|bandeau|elevation/],["Étanchéité",/etancheite|infiltration|calcite|efflorescence/]];
-function suggest(s){const t=norm(s);const side=/rive droite|\brd\b/.test(t)?"Rive droite":/rive gauche|\brg\b/.test(t)?"Rive gauche":"";if(side&&/talus|acces|abord|remblai|influence/.test(t))return side;for(const[n,r]of RULES)if(r.test(t))return n;return"";}
-//ENDSUGGEST
+const TYPES=[
+  "Pont en maçonnerie",
+  "Pont en maçonnerie avec élargissement",
+  "Pont-dalle en béton armé",
+  "Pont-dalle en béton précontraint",
+  "Pont à poutres précontraintes par post-tension (VIPP)",
+  "Pont à poutres précontraintes par adhérence (PRAD)",
+  "Pont à poutre caisson en béton précontraint",
+  "Pont dalle nervurée / à nervures en béton précontraint",
+  "Pont cadre / portique en béton",
+  "Pont mixte acier-béton bi-poutre",
+  "Tablier à poutrelles enrobées",
+  "Tablier à poutres sous chaussée en béton armé",
+  "Autre"
+];
+
+const RUBS=[
+  ["Zone d'influence",["Rive droite","Rive gauche"]],
+  ["Équipement",["Talus","Dispositifs de retenue","Joints de chaussée","Joints de trottoirs","Trottoir et bordures","Chaussée","Corniches","Dispositif d'évacuation des eaux","Réseaux"]],
+  ["Structure",["Tablier","Poutres","Voûte","Élégissements","Élévations ou mur de tête","Encorbellements","Culée","Piles","Appareils d'appui","Mur en aile ou en retour","Étanchéité"]]
+];
+
+const VOCAB=["Culée C0","Culée C1","Pile P1","Pile P2","Voûte","Bandeau","Tympan","Chaussée","Trottoir","Garde-corps","Corniche","Mur en aile","Mur en retour","Côté amont","Côté aval","Rive droite","Rive gauche","Intrados","Extrados"];
+
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const RULES=[
+  ["Dispositifs de retenue",/garde.?corps|glissiere|barriere|retenue|parapet/],
+  ["Joints de chaussée",/joint.*chauss/],
+  ["Joints de trottoirs",/joint.*trottoir/],
+  ["Trottoir et bordures",/trottoir|bordure/],
+  ["Corniches",/corniche/],
+  ["Dispositif d'évacuation des eaux",/evacuation|gargouille|avaloir|descente d.eau|caniveau|cheneau/],
+  ["Réseaux",/reseau|conduite|fourreau/],
+  ["Chaussée",/chauss|enrobe|roulement/],
+  ["Talus",/talus/],
+  ["Appareils d'appui",/appareil/],
+  ["Piles",/piles?|p\d+/],
+  ["Culée",/culee|c\d+/],
+  ["Mur en aile ou en retour",/mur en (aile|retour)|aile|retour/],
+  ["Élégissements",/elegissement/],
+  ["Encorbellements",/encorbellement|console|culasse/],
+  ["Voûte",/voute|arc|clef|naissance/],
+  ["Poutres",/poutre|membrure|entretoise/],
+  ["Tablier",/tablier|dalle|hourdis|intrados/],
+  ["Élévations ou mur de tête",/tympan|mur de tete|bandeau|elevation/],
+  ["Étanchéité",/etancheite|infiltration|calcite|efflorescence/]
+];
+function suggest(s){
+  const t=norm(s);
+  const side=/rive droite|rd/.test(t)?"Rive droite":/rive gauche|rg/.test(t)?"Rive gauche":"";
+  if(side&&/talus|acces|abord|remblai|influence/.test(t))return side;
+  for(const[n,r]of RULES)if(r.test(t))return n;
+  return"";
+}
+
 const $=id=>document.getElementById(id);
 const h=(t,p={},...c)=>{const e=document.createElement(t);Object.assign(e,p);c.forEach(x=>e.append(x));return e};
-const DB=new Promise((res,rej)=>{const r=indexedDB.open("inspection",1);r.onupgradeneeded=()=>{r.result.createObjectStore("kv");r.result.createObjectStore("entries",{keyPath:"id"})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+
+// IndexedDB v2 : stores kv, entries (brouillon actif), folders (missions exportées par identifiant)
+const DB=new Promise((res,rej)=>{
+  const r=indexedDB.open("inspection_v2",1);
+  r.onupgradeneeded=()=>{
+    const d=r.result;
+    if(!d.objectStoreNames.contains("kv"))d.createObjectStore("kv");
+    if(!d.objectStoreNames.contains("entries"))d.createObjectStore("entries",{keyPath:"id"});
+    if(!d.objectStoreNames.contains("folders"))d.createObjectStore("folders",{keyPath:"folderId"});
+  };
+  r.onsuccess=()=>res(r.result);
+  r.onerror=()=>rej(r.error);
+});
 const tx=async(s,m,f)=>{const d=await DB;return new Promise((res,rej)=>{const t=d.transaction(s,m);const q=f(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
-const getM=()=>({type:$("type").value,id:$("oid").value.trim(),nom:$("nom").value.trim(),insp:$("insp").value.trim()});
-let cur=null,urls=[],manual=false;
+
+let currentUser=null;
+let curEntry=null;
+let urls=[];
+let manualRub=false;
+
+function showView(name){
+  ["view-login","view-home","view-inspect","view-folders"].forEach(v=>$(v).hidden=(v!==name));
+  $("user-bar").hidden=!currentUser;
+  if(currentUser)$("cur-user").textContent=currentUser.name;
+}
+
+// Authentification locale (mémorise le compte par inspecteur sur l'appareil)
+async function hashPass(str){
+  if(window.crypto&&crypto.subtle){
+    const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  return btoa(unescape(encodeURIComponent(str)));
+}
+
+$("btn-login").onclick=async()=>{
+  const name=$("login-name").value.trim();
+  const pass=$("login-pass").value;
+  const err=$("login-msg");
+  err.hidden=true;
+  if(!name||!pass){
+    err.textContent="Veuillez saisir votre nom d'inspecteur et un mot de passe.";
+    err.hidden=false;
+    return;
+  }
+  const ALLOWED_USERS={monier:{name:"MONIER",hash:"254199f802b8503efbfd395e297a0eb6ff7b48527a6920311f184da64c52e156"},cahier:{name:"CAHIER",hash:"6f9f19f37665a2af89c1689b328ace7924897bafa16f1d288438e0fa6398588e"}};
+  const key=norm(name);
+  const hPass=await hashPass(pass);
+  if(!ALLOWED_USERS[key]||ALLOWED_USERS[key].hash!==hPass){
+    err.textContent="Accès refusé : nom d'inspecteur ou mot de passe invalide.";
+    err.hidden=false;
+    return;
+  }
+  currentUser={name:ALLOWED_USERS[key].name,key};
+  await tx("kv","readwrite",s=>s.put(currentUser,"session"));
+  $("login-pass").value="";
+  await updateFolderCount();
+  showView("view-home");
+};
+
+$("btn-logout").onclick=async()=>{
+  currentUser=null;
+  await tx("kv","readwrite",s=>s.delete("session"));
+  showView("view-login");
+};
+
+// Gestion formulaire accueil
+function getM(){
+  return{
+    genericType:$("generic-type").value,
+    type:$("generic-type").value==="Mur"?"Mur (moule à venir)":$("type").value,
+    id:$("oid").value.trim(),
+    temp:$("temp").value.trim(),
+    nom:$("nom").value.trim(),
+    dateInsp:$("date-insp").value,
+    meteo:$("meteo").value,
+    moyens:$("moyens").value.trim(),
+    insp:currentUser?currentUser.name:""
+  };
+}
+
+function setM(m){
+  $("generic-type").value=m.genericType||"Pont";
+  if(m.type&&TYPES.includes(m.type))$("type").value=m.type;
+  $("oid").value=m.id||"";
+  $("temp").value=m.temp||"";
+  $("nom").value=m.nom||"";
+  $("date-insp").value=m.dateInsp||new Date().toISOString().slice(0,10);
+  $("meteo").value=m.meteo||"Ensoleillé";
+  $("moyens").value=m.moyens||"Piéton";
+  syncGenericUI();
+}
+
+function syncGenericUI(){
+  const isMur=$("generic-type").value==="Mur";
+  $("pont-subtype-wrap").hidden=isMur;
+  $("mur-notice").hidden=!isMur;
+}
+
+$("generic-type").onchange=()=>{syncGenericUI();saveDraftMission()};
+["type","oid","temp","nom","date-insp","meteo","moyens"].forEach(id=>$(id).addEventListener("input",saveDraftMission));
+
+function saveDraftMission(){
+  tx("kv","readwrite",s=>s.put(getM(),"mission"));
+}
+
+$("btn-start-inspect").onclick=()=>{
+  const m=getM();
+  if(!m.id){
+    alert("Veuillez saisir l'identifiant de l'ouvrage (ex. P0609) avant de commencer.");
+    $("oid").focus();
+    return;
+  }
+  saveDraftMission();
+  updateInspectBanner();
+  showView("view-inspect");
+};
+
+$("btn-back-home").onclick=()=>{
+  updateFolderCount();
+  showView("view-home");
+};
+
+function updateInspectBanner(){
+  const m=getM();
+  $("banner-oid").textContent=m.id+(m.nom?" — "+m.nom:"");
+  $("banner-type").textContent="("+m.type+")";
+  $("banner-meta").textContent=`Inspecteur : ${m.insp} | Temp. : ${m.temp||"N/C"} | Date : ${m.dateInsp||"N/C"}`;
+}
+
+// Gestion des constats terrain
 const url=b=>{const u=URL.createObjectURL(b);urls.push(u);return u};
 const entries=async()=>((await tx("entries","readonly",s=>s.getAll()))||[]).sort((a,b)=>a.ts-b.ts);
-async function refresh(){const es=await entries();urls.forEach(URL.revokeObjectURL);urls=[];$("cnt").textContent=es.length;const L=$("list");L.replaceChildren();
- es.forEach(e=>L.append(h("div",{className:"it"},e.photo?h("img",{src:url(e.photo),alt:""}):h("div",{className:"ph",textContent:"sans photo"}),
-  h("div",{style:"flex:1;min-width:0"},h("div",{textContent:e.txt||"(sans texte)"}),h("small",{textContent:(e.part||"partie non précisée")+" — "+(e.rub||"rubrique à choisir")}),e.inrep?h("span",{className:"tag",textContent:"photo dans le rapport"}):"",
-   h("div",{className:"row"},h("button",{className:"sec",textContent:"Modifier",onclick:()=>openForm(e)}),h("button",{className:"del",textContent:"Supprimer",onclick:async()=>{if(confirm("Supprimer ce constat ?")){await tx("entries","readwrite",s=>s.delete(e.id));refresh()}}}))))))}
-function openForm(e){cur={...e};manual=!!e.rub;$("txt").value=e.txt||"";$("part").value=e.part||"";$("rub").value=e.rub||"";$("inrep").checked=!!e.inrep;
- $("pv").hidden=!e.photo;if(e.photo)$("pv").src=url(e.photo);$("form").hidden=false;$("form").scrollIntoView({behavior:"smooth"});$("txt").focus()}
+
+async function refresh(){
+  const es=await entries();
+  urls.forEach(URL.revokeObjectURL);
+  urls=[];
+  $("cnt").textContent=es.length;
+  const L=$("list");
+  L.replaceChildren();
+  es.forEach(e=>L.append(
+    h("div",{className:"it"},
+      e.photo?h("img",{src:url(e.photo),alt:""}):h("div",{className:"ph",textContent:"sans photo"}),
+      h("div",{style:"flex:1;min-width:0"},
+        h("div",{textContent:e.txt||"(sans texte)"}),
+        h("small",{textContent:(e.part||"partie non précisée")+" — "+(e.rub||"rubrique à choisir")}),
+        e.inrep?h("span",{className:"tag",textContent:"photo dans le rapport"}):"",
+        h("div",{className:"row"},
+          h("button",{className:"sec sm",textContent:"Modifier",onclick:()=>openForm(e)}),
+          h("button",{className:"del sm",textContent:"Supprimer",onclick:async()=>{
+            if(confirm("Supprimer ce constat ?")){
+              await tx("entries","readwrite",s=>s.delete(e.id));
+              refresh();
+            }
+          }})
+        )
+      )
+    )
+  ));
+}
+
+function openForm(e){
+  curEntry={...e};
+  manualRub=!!e.rub;
+  $("txt").value=e.txt||"";
+  $("part").value=e.part||"";
+  $("rub").value=e.rub||"";
+  $("inrep").checked=!!e.inrep;
+  $("pv").hidden=!e.photo;
+  if(e.photo)$("pv").src=url(e.photo);
+  $("form").hidden=false;
+  $("form").scrollIntoView({behavior:"smooth"});
+  $("txt").focus();
+}
+
 const blank=photo=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),photo:photo||null,inrep:false,txt:"",part:"",rub:""});
-async function shrink(f){const b=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(b.width,b.height));const c=document.createElement("canvas");c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,"image/jpeg",.82))}
-const auto=()=>{if(!manual)$("rub").value=suggest($("part").value+" "+$("txt").value)};
+
+async function shrink(f){
+  const b=await createImageBitmap(f);
+  const k=Math.min(1,1600/Math.max(b.width,b.height));
+  const c=document.createElement("canvas");
+  c.width=Math.round(b.width*k);
+  c.height=Math.round(b.height*k);
+  c.getContext("2d").drawImage(b,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(r,"image/jpeg",.82));
+}
+
+const auto=()=>{if(!manualRub)$("rub").value=suggest($("part").value+" "+$("txt").value)};
 $("snap").onclick=()=>$("file").click();
 $("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f)openForm(blank(await shrink(f)))};
 $("nophoto").onclick=()=>openForm(blank());
-$("txt").oninput=auto;$("part").oninput=auto;$("rub").onchange=()=>{manual=true};
-$("cancel").onclick=()=>{$("form").hidden=true;cur=null};
-$("save").onclick=async()=>{const t=$("txt").value.trim();if(!cur.photo&&!t){alert("Ajoute une photo ou décris le désordre.");return}
- Object.assign(cur,{txt:t,part:$("part").value.trim(),rub:$("rub").value,inrep:$("inrep").checked&&!!cur.photo});
- await tx("entries","readwrite",s=>s.put(cur));$("form").hidden=true;cur=null;refresh()};
-const toData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
-$("exp").onclick=async()=>{const m=getM(),es=await entries();if(!es.length){$("msg").textContent="Aucun constat à exporter.";return}
- $("msg").textContent="Préparation de l'export…";const out={version:1,mission:{...m,exportedAt:new Date().toISOString()},entries:[]};
- for(const e of es)out.entries.push({ts:e.ts,photoDansRapport:!!e.inrep,desordre:e.txt,partie:e.part,rubrique:e.rub,photo:e.photo?await toData(e.photo):null});
- const nm=`mission_${(m.id||"sans-id").replace(/\W+/g,"_")}_${(m.insp||"inspecteur").replace(/\W+/g,"_")}.json`;
- const file=new File([JSON.stringify(out)],nm,{type:"application/json"});$("msg").textContent="";
- if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nm});return}catch(err){if(err.name==="AbortError")return}}
- const a=h("a",{href:URL.createObjectURL(file),download:nm});document.body.append(a);a.click();a.remove()};
-(async()=>{TYPES.forEach(t=>$("type").append(h("option",{textContent:t,value:t})));
- $("rub").append(h("option",{value:"",textContent:"— à choisir —"}));RUBS.forEach(([g,l])=>{const og=h("optgroup",{label:g});l.forEach(n=>og.append(h("option",{value:n,textContent:n})));$("rub").append(og)});
- try{const m=(await tx("kv","readonly",s=>s.get("mission")))||{};$("type").value=m.type||TYPES[0];$("oid").value=m.id||"";$("nom").value=m.nom||"";$("insp").value=m.insp||"";
-  ["type","oid","nom","insp"].forEach(i=>$(i).addEventListener("input",()=>tx("kv","readwrite",s=>s.put(getM(),"mission"))));
-  await refresh();navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){$("msg").textContent="Stockage local indisponible : les constats ne seront pas conservés."}
- if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})})();
-</script></body></html>
+$("txt").oninput=auto;
+$("part").oninput=auto;
+$("rub").onchange=()=>{manualRub=true};
+$("cancel").onclick=()=>{$("form").hidden=true;curEntry=null};
+
+$("save").onclick=async()=>{
+  const t=$("txt").value.trim();
+  if(!curEntry.photo&&!t){alert("Ajoutez une photo ou décrivez le désordre.");return}
+  Object.assign(curEntry,{txt:t,part:$("part").value.trim(),rub:$("rub").value,inrep:$("inrep").checked&&!!curEntry.photo});
+  await tx("entries","readwrite",s=>s.put(curEntry));
+  $("form").hidden=true;
+  curEntry=null;
+  refresh();
+};
+
+// Exportation : enregistrement dans un dossier nommé selon l'identifiant (sans téléchargement immédiat)
+$("exp").onclick=async()=>{
+  const m=getM();
+  const es=await entries();
+  const msg=$("msg");
+  msg.hidden=true;
+  if(!m.id){
+    alert("Veuillez renseigner l'identifiant de l'ouvrage avant d'exporter.");
+    return;
+  }
+  if(!es.length){
+    alert("Aucun constat enregistré à exporter.");
+    return;
+  }
+  const folderId=m.id.trim();
+  const existing=await tx("folders","readonly",s=>s.get(folderId));
+  if(existing){
+    if(!confirm(`Un dossier "${folderId}" existe déjà. Voulez-vous le mettre à jour avec ces constats ?`))return;
+  }
+  const folderRecord={
+    folderId,
+    mission:{...m,exportedAt:new Date().toISOString()},
+    entries:es // Blobs conservés directement dans IndexedDB
+  };
+  await tx("folders","readwrite",s=>s.put(folderRecord));
+  await updateFolderCount();
+  msg.textContent=`✅ Mission enregistrée dans le dossier "${folderId}" (${es.length} constat(s)). Retrouvez-la depuis l'accueil dans "Dossiers".`;
+  msg.hidden=false;
+};
+
+// Gestion de la vue Dossiers enregistrés
+async function updateFolderCount(){
+  const all=(await tx("folders","readonly",s=>s.getAll()))||[];
+  $("folders-count").textContent=all.length;
+}
+
+$("btn-goto-folders").onclick=async()=>{
+  await renderFolders();
+  showView("view-folders");
+};
+
+$("btn-folders-home").onclick=async()=>{
+  await updateFolderCount();
+  showView("view-home");
+};
+
+async function renderFolders(){
+  const list=$("folders-list");
+  const fmsg=$("folders-msg");
+  fmsg.hidden=true;
+  list.replaceChildren();
+  const folders=((await tx("folders","readonly",s=>s.getAll()))||[]).sort((a,b)=>(b.mission.exportedAt||"").localeCompare(a.mission.exportedAt||""));
+  if(!folders.length){
+    list.append(h("div",{className:"alert",textContent:"Aucun dossier enregistré pour le moment. Exportez une mission depuis l'écran d'inspection."}));
+    return;
+  }
+  folders.forEach(f=>{
+    const m=f.mission;
+    const dt=m.exportedAt?new Date(m.exportedAt).toLocaleString("fr-FR"):"";
+    const cb=h("input",{type:"checkbox",className:"folder-chk",value:f.folderId,style:"width:22px;height:22px;flex:none;margin-top:2px"});
+    list.append(
+      h("div",{className:"folder-card"},
+        h("div",{className:"folder-head"},
+          h("div",{style:"display:flex;gap:10px;align-items:flex-start"},
+            cb,
+            h("div",{},
+              h("div",{className:"folder-title",textContent:`📁 ${f.folderId}${m.nom?" — "+m.nom:""}`}),
+              h("div",{className:"folder-meta",textContent:`${m.type} | Inspecteur : ${m.insp||"N/C"} | Temp. : ${m.temp||"N/C"}`}),
+              h("div",{className:"folder-meta",textContent:`${f.entries.length} constat(s) • Enregistré le ${dt}`})
+            )
+          )
+        ),
+        h("div",{className:"row",style:"margin-top:8px"},
+          h("button",{className:"sec sm",textContent:"✏️ Modifier le dossier",onclick:()=>loadFolderIntoEditor(f)}),
+          h("button",{className:"del sm",textContent:"Supprimer",onclick:async()=>{
+            if(confirm(`Supprimer définitivement le dossier "${f.folderId}" ?`)){
+              await tx("folders","readwrite",s=>s.delete(f.folderId));
+              renderFolders();
+              updateFolderCount();
+            }
+          }})
+        )
+      )
+    );
+  });
+}
+
+$("btn-select-all").onclick=()=>{
+  const chks=document.querySelectorAll(".folder-chk");
+  const allChecked=Array.from(chks).every(c=>c.checked);
+  chks.forEach(c=>c.checked=!allChecked);
+};
+
+async function loadFolderIntoEditor(f){
+  if(!confirm(`Ouvrir le dossier "${f.folderId}" pour le modifier ? (Le brouillon actuel sera remplacé par le contenu de ce dossier.)`))return;
+  setM(f.mission);
+  saveDraftMission();
+  await tx("entries","readwrite",s=>{
+    s.clear();
+    f.entries.forEach(e=>s.put(e));
+  });
+  await refresh();
+  updateInspectBanner();
+  showView("view-inspect");
+}
+
+// Génération d'un document Word (.docx) autonome (OOXML valide via JSZip)
+function escXml(s){
+  return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function buildDocxXml(folders){
+  let body="";
+  folders.forEach((f,idx)=>{
+    const m=f.mission;
+    if(idx>0){
+      body+=`<w:p><w:r><w:br w:type="page"/></w:r></w:p>`;
+    }
+    body+=`<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="32"/><w:color w:val="1B2730"/></w:rPr><w:t>RAPPORT D'INSPECTION D'OUVRAGE D'ART — ${escXml(f.folderId)}</w:t></w:r></w:p>`;
+    const metaLines=[
+      `Identifiant : ${m.id||""}`,
+      `Nom de l'ouvrage : ${m.nom||"Non renseigné"}`,
+      `Type d'ouvrage : ${m.type||""}`,
+      `Inspecteur : ${m.insp||""}`,
+      `Date d'inspection : ${m.dateInsp||""}`,
+      `Météo : ${m.meteo||""} | Température : ${m.temp||"N/C"}`,
+      `Moyens mis en œuvre : ${m.moyens||""}`
+    ];
+    metaLines.forEach(line=>{
+      body+=`<w:p><w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t>${escXml(line)}</w:t></w:r></w:p>`;
+    });
+    body+=`<w:p><w:r><w:t></w:t></w:r></w:p>`;
+    body+=`<w:p><w:r><w:rPr><w:b/><w:sz w:val="26"/></w:rPr><w:t>CONSTATATIONS RELEVÉES</w:t></w:r></w:p>`;
+
+    // Regroupement par rubrique selon l'ordre officiel
+    let photoNum=0;
+    const byRub={};
+    f.entries.forEach(e=>{
+      const r=e.rub||"Non classé";
+      if(!byRub[r])byRub[r]=[];
+      byRub[r].push(e);
+    });
+
+    RUBS.forEach(([grp,rubList])=>{
+      body+=`<w:p><w:r><w:rPr><w:b/><w:sz w:val="24"/><w:color w:val="2E4053"/></w:rPr><w:t>${escXml(grp.toUpperCase())}</w:t></w:r></w:p>`;
+      rubList.forEach(rubName=>{
+        const items=byRub[rubName]||[];
+        body+=`<w:p><w:r><w:rPr><w:b/><w:sz w:val="22"/></w:rPr><w:t>${escXml(rubName)}</w:t></w:r></w:p>`;
+        if(!items.length){
+          body+=`<w:p><w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t>Nous n'avons pas relevé de désordre significatif pour la rubrique ${escXml(rubName.toLowerCase())}.</w:t></w:r></w:p>`;
+        }else{
+          body+=`<w:p><w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t>Constatations relevées :</w:t></w:r></w:p>`;
+          items.forEach(it=>{
+            let pTag="";
+            if(it.inrep&&it.photo){
+              photoNum++;
+              pTag=` (photo ${photoNum})`;
+            }
+            const partTxt=it.part?`[${it.part}] `:"";
+            const bullet=`• ${partTxt}${it.txt||"Désordre observé"}${pTag}`;
+            body+=`<w:p><w:pPr><w:ind w:left="360"/></w:pPr><w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t>${escXml(bullet)}</w:t></w:r></w:p>`;
+          });
+        }
+      });
+    });
+
+    if(byRub["Non classé"]&&byRub["Non classé"].length){
+      body+=`<w:p><w:r><w:rPr><w:b/><w:sz w:val="22"/></w:rPr><w:t>Constats non rattachés à une rubrique</w:t></w:r></w:p>`;
+      byRub["Non classé"].forEach(it=>{
+        let pTag="";
+        if(it.inrep&&it.photo){photoNum++;pTag=` (photo ${photoNum})`;}
+        body+=`<w:p><w:pPr><w:ind w:left="360"/></w:pPr><w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t>• ${escXml((it.part?`[${it.part}] `:"")+(it.txt||"")+pTag)}</w:t></w:r></w:p>`;
+      });
+    }
+  });
+
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr></w:body>
+</w:document>`;
+}
+
+async function generateWordBlob(selectedFolders){
+  if(typeof JSZip==="undefined"){
+    throw new Error("Bibliothèque JSZip indisponible hors-ligne.");
+  }
+  const zip=new JSZip();
+  zip.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`);
+  zip.folder("_rels").file(".rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`);
+  zip.folder("word").file("document.xml",buildDocxXml(selectedFolders));
+  return await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+}
+
+$("btn-download-word").onclick=async()=>{
+  const checked=Array.from(document.querySelectorAll(".folder-chk:checked")).map(c=>c.value);
+  const fmsg=$("folders-msg");
+  fmsg.hidden=true;
+  if(!checked.length){
+    fmsg.className="alert err";
+    fmsg.textContent="Cochez au moins un dossier à télécharger en Word.";
+    fmsg.hidden=false;
+    return;
+  }
+  const all=(await tx("folders","readonly",s=>s.getAll()))||[];
+  const selected=all.filter(f=>checked.includes(f.folderId));
+  try{
+    const blob=await generateWordBlob(selected);
+    const fileName=selected.length===1
+      ?`Inspection_${selected[0].folderId}.docx`
+      :`Inspection_Lot_${selected.length}_ouvrages.docx`;
+    const file=new File([blob],fileName,{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:fileName});return;}catch(e){if(e.name==="AbortError")return;}
+    }
+    const a=h("a",{href:URL.createObjectURL(blob),download:fileName});
+    document.body.append(a);
+    a.click();
+    a.remove();
+    fmsg.className="alert suc";
+    fmsg.textContent=`Fichier Word "${fileName}" généré et téléchargé.`;
+    fmsg.hidden=false;
+  }catch(err){
+    fmsg.className="alert err";
+    fmsg.textContent="Erreur lors de la génération Word : "+err.message;
+    fmsg.hidden=false;
+  }
+};
+
+// Initialisation
+(async()=>{
+  TYPES.forEach(t=>$("type").append(h("option",{textContent:t,value:t})));
+  $("rub").append(h("option",{value:"",textContent:"— à choisir —"}));
+  RUBS.forEach(([g,l])=>{
+    const og=h("optgroup",{label:g});
+    l.forEach(n=>og.append(h("option",{value:n,textContent:n})));
+    $("rub").append(og);
+  });
+
+  const chips=$("vocab-chips");
+  VOCAB.forEach(v=>{
+    chips.append(h("button",{
+      type:"button",
+      className:"chip",
+      textContent:v,
+      onclick:()=>{
+        const cur=$("part").value.trim();
+        $("part").value=cur?(cur+", "+v):v;
+        auto();
+      }
+    }));
+  });
+
+  try{
+    const m=(await tx("kv","readonly",s=>s.get("mission")))||{};
+    setM(m);
+    await refresh();
+    await updateFolderCount();
+    const sess=await tx("kv","readonly",s=>s.get("session"));
+    if(sess&&sess.name){
+      currentUser=sess;
+      showView("view-home");
+    }else{
+      showView("view-login");
+    }
+    navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
+  }catch(e){
+    showView("view-login");
+  }
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>
