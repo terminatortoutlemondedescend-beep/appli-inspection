@@ -93,10 +93,7 @@ img.pv{width:100%;max-height:260px;object-fit:cover;border-radius:8px;margin-bot
       <option value="Mur">Mur (en attente du moule)</option>
     </select>
 
-    <div id="pont-subtype-wrap">
-      <label for="type">Sous-type de pont</label>
-      <select id="type"></select>
-    </div>
+    <!-- Sous-type de pont supprimé -->
 
     <div id="mur-notice" class="alert" hidden>
       Mode <strong>Mur</strong> sélectionné. Vous pouvez saisir vos constats et photos dès maintenant ; le moule Word spécifique aux murs sera intégré dès réception.
@@ -235,7 +232,7 @@ const MOYENS_OPTIONS = ["Pédestre", "Nacelle", "Passerelle négative", "Cordist
 
 // Propositions de "Partie de l'ouvrage" nettoyées : uniquement "Culée" et "Pile"
 const VOCAB_PARTIES = [
-  "Culée", "Pile", "Voûte", "Tablier", "Tympan", "Bandeau", "Corniche",
+  "Culée", "Pile", "Traverse", "Piédroits", "Voûte", "Tablier", "Tympan", "Bandeau", "Corniche",
   "Chaussée", "Trottoir", "Bordure", "Garde-corps", "Parapet",
   "Rive droite", "Rive gauche", "Côté amont", "Côté aval",
   "Mur en aile", "Mur en retour", "Appareil d'appui", "Joint de chaussée"
@@ -243,6 +240,7 @@ const VOCAB_PARTIES = [
 
 // Rubriques dans l'ordre exact du Chapitre 6 du rapport Word
 const RUBRIQUES = [
+  { id: "0", label: "Vue générale", marker: "Vue générale" },
   { id: "6.1.1", label: "Rive Droite", marker: "Rive Droite" },
   { id: "6.1.2", label: "Rive Gauche", marker: "Rive Gauche" },
   { id: "6.2.1", label: "Talus", marker: "Talus" },
@@ -255,19 +253,24 @@ const RUBRIQUES = [
   { id: "6.2.8", label: "Dispositif d'évacuation des eaux", marker: "Dispositif d'évacuation des eaux" },
   { id: "6.2.9", label: "Réseaux", marker: "Réseaux" },
   { id: "6.3.1", label: "Tablier", marker: "Tablier" },
-  { id: "6.3.2", label: "Poutres", marker: "Poutres" },
-  { id: "6.3.3", label: "Voûte", marker: "Voûte" },
-  { id: "6.3.4", label: "Elégissements", marker: "Elégissements" },
-  { id: "6.3.5", label: "Elévations ou mur de tête", marker: "Elévations ou mur de tête" },
-  { id: "6.3.6", label: "Encorbellement", marker: "Encorbellement" },
-  { id: "6.3.7", label: "Culée", marker: "Culée" },
-  { id: "6.3.8", label: "Piles", marker: "Piles" },
-  { id: "6.3.9", label: "Appareils d'appui", marker: "Appareils d'appui" },
-  { id: "6.3.10", label: "Mur en aile ou retour", marker: "Mur en aile ou retour" },
-  { id: "6.3.11", label: "Etanchéité", marker: "Etanchéité" }
+  { id: "6.3.2", label: "Traverse", marker: "Traverse" },
+  { id: "6.3.3", label: "Poutres", marker: "Poutres" },
+  { id: "6.3.4", label: "Voûte", marker: "Voûte" },
+  { id: "6.3.5", label: "Elégissements", marker: "Elégissements" },
+  { id: "6.3.6", label: "Elévations ou mur de tête", marker: "Elévations ou mur de tête" },
+  { id: "6.3.7", label: "Encorbellement", marker: "Encorbellement" },
+  { id: "6.3.8", label: "Culée", marker: "Culée" },
+  { id: "6.3.9", label: "Piles", marker: "Piles" },
+  { id: "6.3.10", label: "Piédroits", marker: "Piédroits" },
+  { id: "6.3.11", label: "Appareils d'appui", marker: "Appareils d'appui" },
+  { id: "6.3.12", label: "Mur en aile ou retour", marker: "Mur en aile ou retour" },
+  { id: "6.3.13", label: "Etanchéité", marker: "Etanchéité" }
 ];
 
 const KW_MAP = [
+  { rub: "Vue générale", kw: ["vue générale", "vue generale", "vue d'ensemble", "ensemble"] },
+  { rub: "Traverse", kw: ["traverse"] },
+  { rub: "Piédroits", kw: ["piédroit", "piedroit", "piédroits", "piedroits"] },
   { rub: "Rive Droite", kw: ["rive droite", "rd"] },
   { rub: "Rive Gauche", kw: ["rive gauche", "rg"] },
   { rub: "Talus", kw: ["talus", "remblai", "érosion", "affouillement"] },
@@ -415,7 +418,7 @@ async function init() {
   await openDB();
 
   // Remplir les listes
-  $("type").innerHTML = PONT_TYPES.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+  // Sous-type de pont supprimé
   $("rub").innerHTML = RUBRIQUES.map(r => `<option value="${escapeHtml(r.label)}">${r.id} - ${escapeHtml(r.label)}</option>`).join("");
 
   // Chips moyens
@@ -482,12 +485,11 @@ async function init() {
   // Generic type switch
   $("generic-type").onchange = () => {
     const isMur = $("generic-type").value === "Mur";
-    $("pont-subtype-wrap").hidden = isMur;
     $("mur-notice").hidden = !isMur;
     saveMission();
   };
 
-  ["type", "oid", "nom", "date-insp", "temp", "meteo", "moyens"].forEach(id => {
+  ["oid", "nom", "date-insp", "temp", "meteo", "moyens"].forEach(id => {
     $(id).addEventListener("input", () => { saveMission(); syncMoyensChips(); });
     $(id).addEventListener("change", () => { saveMission(); syncMoyensChips(); });
   });
@@ -623,7 +625,7 @@ function getMissionObj() {
   const genericType = $("generic-type").value;
   return {
     genericType,
-    type: genericType === "Mur" ? "Mur" : $("type").value,
+    type: genericType,
     id: $("oid").value.trim(),
     nom: $("nom").value.trim(),
     dateInsp: $("date-insp").value,
@@ -643,9 +645,7 @@ async function loadMission() {
   if (!m) return;
   if (m.genericType) $("generic-type").value = m.genericType;
   const isMur = $("generic-type").value === "Mur";
-  $("pont-subtype-wrap").hidden = isMur;
   $("mur-notice").hidden = !isMur;
-  if (m.type && !isMur) $("type").value = m.type;
   if (m.id) $("oid").value = m.id;
   if (m.nom) $("nom").value = m.nom;
   if (m.dateInsp) $("date-insp").value = m.dateInsp;
@@ -833,9 +833,7 @@ async function renderFolders() {
       if (!f) return;
       $("generic-type").value = f.genericType || "Pont";
       const isMur = $("generic-type").value === "Mur";
-      $("pont-subtype-wrap").hidden = isMur;
       $("mur-notice").hidden = !isMur;
-      if (!isMur && f.type) $("type").value = f.type;
       $("oid").value = f.oid || "";
       $("nom").value = f.nom || "";
       $("date-insp").value = f.dateInsp || "";
@@ -909,10 +907,12 @@ async function buildDocxBlob(mission, groupedByRub) {
       if (updated === plain) return pXml;
       const pPrMatch = pXml.match(/<w:pPr>[\s\S]*?<\/w:pPr>/);
       const pPr = pPrMatch ? pPrMatch[0] : "";
+      const rPrMatch = pXml.match(/<w:rPr>[\s\S]*?<\/w:rPr>/);
+      const rPr = rPrMatch ? rPrMatch[0] : "";
       const lines = updated.split("\n");
       const runs = lines.map((line, i) => {
         const br = i > 0 ? "<w:br/>" : "";
-        return `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="22"/></w:rPr>${br}<w:t xml:space="preserve">${xmlEsc(line)}</w:t></w:r>`;
+        return `<w:r>${rPr}${br}<w:t xml:space="preserve">${xmlEsc(line)}</w:t></w:r>`;
       }).join("");
       return `<w:p>${pPr}${runs}</w:p>`;
     });
@@ -1029,7 +1029,7 @@ async function downloadSelectedZip() {
 
     // 1. Le rapport Word (.docx)
     const docxBytes = await buildDocxBlob(first, groupedByRub);
-    root.file(`APAVE - Client - IDP2026 - ${sanitizeName(first.oid)} - ${sanitizeName(first.nom || "Ouvrage")}.docx`, docxBytes);
+    root.file(`APAVE - Client - IDP2026 - ${sanitizeName(first.oid)} - ${sanitizeName(first.genericType || "Pont")}.docx`, docxBytes);
 
     // 2. Le fichier Excel d'annexe photo (.xlsm) préservant la macro
     const xlsmBytes = await buildXlsmBytes(photoRows);
