@@ -895,13 +895,13 @@ async function buildDocxBlob(mission, groupedByRub) {
   for (const path of xmlFiles) {
     let xml = await zip.file(path).async("string");
     // Fusionner les marqueurs ║...║ découpés en plusieurs <w:r>
-    xml = xml.replace(/<w:p[^>]*>[\s\S]*?<\/w:p>/g, pXml => {
+    xml = xml.replace(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g, pXml => {
       const plain = pXml.replace(/<[^>]+>/g, "");
       if (!plain.includes("║")) return pXml;
       // Remplacement simple des marqueurs entiers dans le texte fusionné
       let updated = plain;
       for (const [k, v] of Object.entries(replacements)) {
-        const re = new RegExp(`║\s*${k.replace(/[.*+?^${}()|[\]\]/g, "\$&")}\s*║`, "g");
+        const re = new RegExp("║\\s*" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*║", "g");
         if (re.test(updated)) {
           updated = updated.replace(re, v);
         }
@@ -950,7 +950,7 @@ async function buildXlsmBytes(photoRows) {
   // Remplacer toutes les lignes >= 6 dans <sheetData>...</sheetData>
   sheetXml = sheetXml.replace(/(<sheetData[^>]*>)([\s\S]*?)(<\/sheetData>)/, (m, open, body, close) => {
     const keptRows = [];
-    const rowRe = /<row[^>]*r="(\d+)"[^>]*>[\s\S]*?<\/row>/g;
+    const rowRe = /<row\b[^>]*r="(\d+)"[^>]*>[\s\S]*?<\/row>/g;
     let rm;
     while ((rm = rowRe.exec(body)) !== null) {
       if (Number(rm[1]) < 6) keptRows.push(rm[0]);
